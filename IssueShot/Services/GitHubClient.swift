@@ -73,7 +73,7 @@ struct GitHubClient: Sendable {
     }
 
     /// api.github.com (HTTPS) 以外へのリダイレクトを拒否し、トークン漏洩を防ぐ
-    private final class SafeAPIRedirectDelegate: NSObject, URLSessionTaskDelegate {
+    final class SafeAPIRedirectDelegate: NSObject, URLSessionTaskDelegate {
         func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
                         newRequest request: URLRequest) async -> URLRequest? {
             guard let url = request.url,

@@ -44,6 +44,9 @@ enum CaptureOutcome {
 @MainActor
 @Observable
 final class AppModel {
+    #if !APP_STORE
+    let updates = AppUpdates()
+    #endif
     var captures: [SavedCapture] = []
     var captureQuery = ""
     var selectedCaptureID: UUID?
@@ -70,7 +73,7 @@ final class AppModel {
     }
     @ObservationIgnored private var sharePasswordPersistTask: Task<Void, Never>?
     var libraryStatus: String?
-    private let library = CaptureLibrary()
+    private let library: CaptureLibrary
     private var didBootstrap = false
     /// 撮影できたあとに呼ぶ。画面ルーラーとガイド線を片付けるのに使う。
     @ObservationIgnored var didCapture: (() -> Void)?
@@ -119,11 +122,19 @@ final class AppModel {
     var comment = ""
     var selectedAssignees: Set<String> = []
     var selectedLabels: Set<String> = []
-    var isCapturing = false
+    /// 範囲選択中を含む。成功・キャンセル・エラーのどれでも capture の defer で元に戻る。
+    @ObservationIgnored var captureStateDidChange: (() -> Void)?
+    private(set) var isCapturing = false {
+        didSet { if isCapturing != oldValue { captureStateDidChange?() } }
+    }
     var isSubmitting = false
     var submitStatus: String?
     var result: SubmitResult?
     var errorMessage: String?
+
+    init(library: CaptureLibrary = CaptureLibrary()) {
+        self.library = library
+    }
 
     var user: GHUser? {
         if case .signedIn(let user) = auth { return user }
@@ -337,13 +348,16 @@ final class AppModel {
 
     /// Esc でのキャンセルと、権限エラーなどで撮れなかった場合を分けて返す。
     @discardableResult
-    func capture(_ mode: CaptureMode) async -> CaptureOutcome {
+    func capture(
+        _ mode: CaptureMode,
+        using takeScreenshot: @MainActor (CaptureMode) async throws -> CGImage? = ScreenCaptureService.capture
+    ) async -> CaptureOutcome {
         guard !isCapturing else { return .cancelled }
         isCapturing = true
         errorMessage = nil
         defer { isCapturing = false }
         do {
-            guard let image = try await ScreenCaptureService.capture(mode) else { return .cancelled }
+            guard let image = try await takeScreenshot(mode) else { return .cancelled }
             setScreenshot(image)
             didCapture?()
             return .captured

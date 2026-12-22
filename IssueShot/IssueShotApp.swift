@@ -106,6 +106,11 @@ struct RevvyApp: App {
             .keyboardShortcut(controls.shortcuts[.toggleCapturePanel]?.menuShortcut)
             Button("Revvy を開く") { controls.presentMainWindow() }
             Divider()
+            #if !APP_STORE
+            if let version = model.updates.availableVersion {
+                Link("Revvy \(version) が利用できます", destination: AppUpdates.releasesURL)
+            }
+            #endif
             SettingsLink { Text("設定…") }
             Divider()
             Button("終了") { NSApplication.shared.terminate(nil) }
@@ -161,6 +166,9 @@ final class RevvyAppDelegate: NSObject, NSApplicationDelegate {
         // テストのホストとして起動したときは、ホットキーやパネルを出さない。
         if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
             controls.start()
+            #if !APP_STORE
+            Task { await model.updates.check(automatically: true) }
+            #endif
             // 起動時は編集画面を開かないので、撮る前に履歴と GitHub の連携を読み込んでおく
             Task { await model.bootstrap() }
             // Dock のアイコンを押したとき（起動中にもう一度開いたときも）は編集画面を出す。
@@ -172,6 +180,14 @@ final class RevvyAppDelegate: NSObject, NSApplicationDelegate {
               let icon = NSImage(contentsOf: url) else { return }
         NSApplication.shared.applicationIconImage = icon
     }
+
+    #if !APP_STORE
+    // パネルを常駐させている場合も、編集画面などに戻ったときに再確認する。
+    func applicationDidBecomeActive(_ notification: Notification) {
+        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
+        Task { await model.updates.check(automatically: true) }
+    }
+    #endif
 
     private func installReopenHandler() {
         NSAppleEventManager.shared().setEventHandler(

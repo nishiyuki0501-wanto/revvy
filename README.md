@@ -122,7 +122,9 @@ See [Building from source](#building-from-source).
 
 Capturing (or pasting or dropping an image) opens the editor. You can also open it with the panel's **Open Revvy** button, the menu bar menu, or the Dock icon.
 
-The Revvy window and the floating panel never show up in screenshots. On-screen rulers and guide lines do, so a capture keeps your measurement (their hover-only buttons are hidden). After a capture, all rulers and guide lines are removed from the screen; cancelling with <kbd>Esc</kbd> keeps them.
+Revvy hides the floating panel while capturing, including while you select a region. After you finish or cancel, the panel returns to its previous position and expanded or collapsed state. Even if you turn off **Settings → Floating Panel → Hide the panel while capturing with Revvy**, Revvy excludes its windows and panel from the captured image.
+
+On-screen rulers and guide lines appear in the image so you can share your measurements. Their hover buttons stay hidden. Revvy removes the rulers and guides after a capture and keeps them if you cancel with <kbd>Esc</kbd>.
 
 The **»** at the right end of the floating panel collapses it to a single button; click **«** to expand it again. Right-click the panel to change its size (Small, Medium, Large, Extra Large) and color, or change them in Settings. To hide the panel completely, use the menu bar menu, Settings, or a shortcut. While the panel is hidden, the editor opens at launch.
 
@@ -201,7 +203,8 @@ macOS reserves <kbd>⌘⇧3</kbd>, <kbd>⌘⇧4</kbd> and <kbd>⌘⇧5</kbd> for
 
 Open **Revvy → Settings…** (<kbd>⌘,</kbd>) or **Settings…** in the menu bar menu.
 
-- **Floating Panel** — show or hide the floating panel, and choose its size (Small, Medium, Large, Extra Large) and color.
+- **Floating Panel** — choose panel visibility, whether to hide it during capture (on by default), size (Small, Medium, Large, Extra Large) and color.
+- **Updates** — the GitHub build checks for a new stable release at launch and when you return to Revvy, at most once every 24 hours. A notice in the editor and the menu bar menu links to the GitHub release. Download the DMG there to update. You can turn off automatic checks and check manually at any time.
 - **Shortcuts** — record global shortcuts (click, then press keys; <kbd>Esc</kbd> cancels, <kbd>⌫</kbd> clears), reset to defaults. Revvy warns when another app already uses a combination.
 - **Rulers** — unit (px, em, or both) and the root `font-size` used for em.
 - **Issue** — label added automatically (default `app-feedback`) and the branch used for screenshots (default `feedback-assets`).
@@ -214,7 +217,7 @@ Open **Revvy → Settings…** (<kbd>⌘,</kbd>) or **Settings…** in the menu 
 - Text recognition runs on-device with Apple Vision.
 - Your GitHub token is stored in the macOS Keychain.
 - Revvy has no analytics, advertising or crash-reporting SDKs. Only images you share as a link are sent to the share server run by Revvy's developer.
-- Data leaves your Mac only when you use **Create and Copy Link** (the image goes to Revvy's share server) or a GitHub feature (to the repository you chose).
+- Images leave your Mac only when you share a link or post to GitHub. Update checks request public release information from GitHub without sending images or tokens.
 
 Full details: [PRIVACY.md](PRIVACY.md)
 

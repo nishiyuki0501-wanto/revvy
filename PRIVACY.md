@@ -9,7 +9,8 @@ This document describes how Revvy handles your data in the current source code.
 - Revvy has no analytics, advertising or crash-reporting SDKs.
 - Everything you capture stays on your Mac unless you use **Create and Copy Link** or a GitHub feature.
 - **Create and Copy Link** sends the annotated image to Revvy's share server ([details below](#data-sent-to-the-share-server)).
-- GitHub features send data only to the GitHub repository you choose.
+- Revvy posts images and text only to the GitHub repository you choose.
+- The GitHub build checks public releases automatically, even when signed out. You can disable this in **Settings → Updates**.
 
 ## Data stored on your Mac
 
@@ -51,6 +52,7 @@ Revvy talks to GitHub (`github.com`, `api.github.com`) only in these cases:
 
 | When | What is sent |
 | --- | --- |
+| Checking for updates (GitHub build only) | A request for the latest public release, automatically at most once every 24 hours or manually. GitHub sees your IP address. Revvy compares versions on your Mac and sends no images, tokens or device key. |
 | Connecting GitHub | The device-flow request with the app's public Client ID. You approve access in your browser. |
 | Loading repositories, labels, assignees | Requests authenticated with your token. |
 | **Create Issue** | The annotated image is committed to a branch (default `feedback-assets`) of the repository you selected. The title, comment, labels, assignees and environment details (app version, macOS version, Mac model, display size, capture time, your GitHub username) are sent as well. |

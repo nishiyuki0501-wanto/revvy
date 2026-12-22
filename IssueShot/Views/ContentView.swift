@@ -16,6 +16,28 @@ struct ContentView: View {
                 .navigationSplitViewColumnWidth(min: 196, ideal: 216, max: 300)
         } detail: {
             EditorCanvasView()
+                #if !APP_STORE
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    if let version = model.updates.noticeVersion {
+                        HStack(spacing: 10) {
+                            Image(systemName: "arrow.down.circle").foregroundStyle(RevvyStyle.accent)
+                            Text("Revvy \(version) が利用できます")
+                            Spacer()
+                            Link("GitHub で開く", destination: AppUpdates.releasesURL)
+                            Button { model.updates.dismissNotice() } label: {
+                                Image(systemName: "xmark").foregroundStyle(.secondary)
+                            }
+                            .buttonStyle(.plain)
+                            .help("閉じる")
+                            .accessibilityLabel("閉じる")
+                        }
+                        .font(.callout)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 8)
+                        .background(.bar)
+                    }
+                }
+                #endif
                 .navigationTitle(model.windowTitle)
                 .navigationSubtitle(model.windowSubtitle)
                 .toolbar { toolbar }

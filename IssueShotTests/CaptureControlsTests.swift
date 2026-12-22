@@ -79,6 +79,88 @@ struct CaptureControlsTests {
         #expect(CaptureControls(model: AppModel(), defaults: defaults).isPanelCollapsed)
     }
 
+    @Test func hidesCollapsedPanelUntilRegionCancellationOrFullScreenCapture() async throws {
+        let defaults = makeDefaults()
+        let directory = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = CaptureLibrary(directory: directory)
+        let model = AppModel(library: library)
+        let controls = CaptureControls(model: model, defaults: defaults)
+        controls.isPanelCollapsed = true
+        // テストホストでグローバルショートカットを登録せず、実際のパネルの表示を確認する。
+        let previousHandler = GlobalHotKeyCenter.shared.onTrigger
+        controls.isRecordingShortcut = true
+        controls.start()
+        defer {
+            controls.isPanelVisible = false
+            GlobalHotKeyCenter.shared.onTrigger = previousHandler
+        }
+        let panel = try #require(NSApp.windows.first { $0.frameAutosaveName == "RevvyCapturePanel" })
+        let frame = panel.frame
+        #expect(controls.hidePanelDuringCapture)
+        #expect(panel.isVisible)
+        let outcome = await model.capture(.interactive) { _ in
+            #expect(!panel.isVisible)
+            #expect(controls.isPanelVisible)
+            #expect(CaptureControls(model: AppModel(), defaults: defaults).isPanelVisible)
+            return nil
+        }
+        #expect(outcome == .cancelled)
+        #expect(panel.isVisible)
+        #expect(panel.frame == frame)
+        #expect(controls.isPanelCollapsed)
+
+        // ユーザーの画面も撮影履歴も使わず、保存成功時の復帰まで通す。
+        let context = try #require(CGContext(
+            data: nil, width: 100, height: 80, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        let success = await model.capture(.fullScreen) { _ in
+            #expect(!panel.isVisible)
+            return context.makeImage()
+        }
+        #expect(success == .captured)
+        #expect(panel.isVisible)
+        #expect(panel.frame == frame)
+        let capture = try #require(library.load().first)
+        model.deleteCapture(capture)
+    }
+
+    @Test func restoresPanelOnFailureAndRespectsManualVisibilityChanges() async {
+        let model = AppModel()
+        let controls = CaptureControls(model: model, defaults: makeDefaults())
+        let outcome = await model.capture(.fullScreen) { _ in
+            #expect(!controls.shouldShowPanel)
+            throw ScreenCaptureError.noDisplay
+        }
+        #expect(outcome == .failed)
+        #expect(controls.shouldShowPanel)
+        await model.capture(.interactive) { _ in
+            controls.perform(.toggleCapturePanel)
+            return nil
+        }
+        #expect(!controls.shouldShowPanel)
+        #expect(!controls.isPanelVisible)
+    }
+
+    @Test func remembersOptingOutOfHidingDuringCapture() async {
+        let defaults = makeDefaults()
+        CaptureControls(model: AppModel(), defaults: defaults).hidePanelDuringCapture = false
+        let model = AppModel()
+        let controls = CaptureControls(model: model, defaults: defaults)
+        #expect(!controls.hidePanelDuringCapture)
+        await model.capture(.fullScreen) { _ in
+            #expect(controls.shouldShowPanel)
+            return nil
+        }
+        controls.isPanelVisible = false
+        await model.capture(.interactive) { _ in
+            #expect(!controls.shouldShowPanel)
+            return nil
+        }
+        #expect(!controls.shouldShowPanel)
+    }
+
     @Test func panelHiddenByOldCloseButtonComesBackCollapsed() {
         let defaults = makeDefaults()
         defaults.set(false, forKey: CaptureControls.panelVisibleKey)

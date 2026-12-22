@@ -11,7 +11,7 @@ Revvy is distributed as a signed and notarized DMG. The repository also contains
 | Bundle ID | `com.wanto.revvy` — change it to your own in `project.yml` |
 | App Sandbox | Enabled, with only `network.client` and `files.user-selected.read-write` (`Config/Revvy-AppStore.entitlements`) |
 | Signing | Automatic (`Config/AppStore.xcconfig`); pass `TEAM_ID` on the command line |
-| Compilation condition | `APP_STORE` — removes the developer option that runs the `gh` CLI |
+| Compilation condition | `APP_STORE` — excludes GitHub release checks and the developer option that runs the `gh` CLI |
 | Privacy manifest | `IssueShot/Resources/PrivacyInfo.xcprivacy` (no tracking; declares Other User Content and Device ID for link sharing, for app functionality; `UserDefaults` reason `CA92.1`) |
 | Export compliance | `ITSAppUsesNonExemptEncryption = NO` (uses system-provided cryptography) |
 
@@ -50,7 +50,7 @@ References:
 Revvy は署名・公証済みの DMG で配布しています。このリポジトリには、Mac App Store でサンドボックス版を出したい人向けの `AppStore` 構成も含まれていますが、審査には提出していません。
 
 - `AppStore` 構成では App Sandbox を有効にし、許可はネットワーク（クライアント）とユーザーが選んだファイルの読み書きだけに絞っています。Bundle ID は `project.yml` で自分のものに変更してください。
-- `APP_STORE` フラグで、`gh` CLI を実行する開発者向けの機能を外します。
+- `APP_STORE` フラグで、GitHub 配布版のアップデート確認と、`gh` CLI を実行する開発者向けの機能を外します。
 - プライバシーマニフェスト（`PrivacyInfo.xcprivacy`）と輸出コンプライアンスの設定（`ITSAppUsesNonExemptEncryption = NO`）を含みます。リンク共有のため、マニフェストでは「その他のユーザーコンテンツ」と「デバイス ID」（どちらも機能のため、トラッキングなし）を申告しています。
 - リンク共有はユーザーが上げた画像を公開するため、審査ガイドライン 1.2 の対象です。閲覧ページに通報フォームがあります。通報への対応手順（`cloud/README.md` の「運用」）と連絡先を用意してください。
 - サンドボックス版の履歴と設定はアプリのコンテナに保存され、直接配布版とは共有されません。

@@ -6,6 +6,7 @@ import Observation
 @Observable
 final class CaptureControls {
     static let panelVisibleKey = "capturePanel.visible"
+    static let hidePanelDuringCaptureKey = "capturePanel.hideDuringCapture"
     static let panelCollapsedKey = "capturePanel.collapsed"
     static let panelSizeKey = "capturePanel.size"
     static let panelColorKey = "capturePanel.color"
@@ -20,8 +21,18 @@ final class CaptureControls {
     var isPanelVisible: Bool {
         didSet {
             defaults.set(isPanelVisible, forKey: Self.panelVisibleKey)
-            if isStarted { updatePanel() }
+            updatePanel()
         }
+    }
+    var hidePanelDuringCapture: Bool {
+        didSet {
+            defaults.set(hidePanelDuringCapture, forKey: Self.hidePanelDuringCaptureKey)
+            if model.isCapturing { updatePanel() }
+        }
+    }
+    /// 一時的に隠しても、普段の表示設定と折り畳み状態は変えない。
+    var shouldShowPanel: Bool {
+        isPanelVisible && !(hidePanelDuringCapture && model.isCapturing)
     }
     /// » で小さく畳んだ状態。畳むと、広げるボタン（«）だけが画面に残る。
     var isPanelCollapsed: Bool {
@@ -58,6 +69,7 @@ final class CaptureControls {
         self.defaults = defaults
         // 初回はパネルを出しておく（設定を探さなくても撮影ボタンが見つかるように）
         isPanelVisible = defaults.object(forKey: Self.panelVisibleKey) as? Bool ?? true
+        hidePanelDuringCapture = defaults.object(forKey: Self.hidePanelDuringCaptureKey) as? Bool ?? true
         isPanelCollapsed = defaults.bool(forKey: Self.panelCollapsedKey)
         panelSize = defaults.string(forKey: Self.panelSizeKey).flatMap(CapturePanelSize.init(rawValue:)) ?? .medium
         panelColor = defaults.string(forKey: Self.panelColorKey).flatMap(CapturePanelColor.init(rawValue:)) ?? .standard
@@ -76,6 +88,11 @@ final class CaptureControls {
             } else {
                 shortcuts[action] = action.defaultShortcut
             }
+        }
+        // 編集画面から直接 model.capture を呼ぶ場合も、撮影前に同期してパネルを隠す。
+        model.captureStateDidChange = { [weak self] in
+            guard let self, self.hidePanelDuringCapture else { return }
+            self.updatePanel()
         }
         // 測った状態はスクショに残したので、撮り終えたらルーラーとガイド線は片付ける（Esc でやめたときは残す）
         let rulers = rulers
@@ -204,7 +221,8 @@ final class CaptureControls {
     }
 
     private func updatePanel() {
-        if isPanelVisible {
+        guard isStarted else { return }
+        if shouldShowPanel {
             if panel == nil { panel = CapturePanelController(controls: self) }
             panel?.show()
         } else {

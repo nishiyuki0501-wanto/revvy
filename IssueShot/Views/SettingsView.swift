@@ -2,6 +2,9 @@ import SwiftUI
 
 struct SettingsView: View {
     @Environment(CaptureControls.self) private var controls
+    #if !APP_STORE
+    @Environment(AppModel.self) private var model
+    #endif
     @AppStorage(SettingsKeys.clientID) private var clientID = ""
     @AppStorage(SettingsKeys.oauthScope) private var oauthScope = GitHubOAuthScope.repo.rawValue
     @AppStorage(SettingsKeys.issueLabel) private var issueLabel = SettingsKeys.defaultLabel
@@ -55,6 +58,12 @@ struct SettingsView: View {
                 Toggle("フローティングパネルを表示", isOn: Binding(
                     get: { controls.isPanelVisible }, set: { controls.isPanelVisible = $0 }
                 ))
+                Toggle(isOn: Binding(
+                    get: { controls.hidePanelDuringCapture }, set: { controls.hidePanelDuringCapture = $0 }
+                )) {
+                    Text("Revvy での撮影中はパネルを隠す")
+                    Text("オフでも、Revvy で撮った画像にパネルは写りません。")
+                }
                 Picker("サイズ", selection: Binding(get: { controls.panelSize }, set: { controls.panelSize = $0 })) {
                     ForEach(CapturePanelSize.allCases) { size in
                         Text(size.title).tag(size)
@@ -70,6 +79,10 @@ struct SettingsView: View {
             } header: {
                 Text("フローティングパネル")
             }
+
+            #if !APP_STORE
+            UpdateSettings(updates: model.updates)
+            #endif
 
             Section {
                 ForEach(ShortcutAction.allCases) { action in
@@ -136,6 +149,41 @@ struct SettingsView: View {
         .frame(width: 520, height: 680)
     }
 }
+
+#if !APP_STORE
+private struct UpdateSettings: View {
+    @Bindable var updates: AppUpdates
+
+    var body: some View {
+        Section("アップデート") {
+            HStack {
+                Text(verbatim: "Revvy \(updates.currentVersion)")
+                Spacer()
+                Button("アップデートを確認") {
+                    Task { await updates.check(automatically: false) }
+                }
+                .disabled(updates.isChecking)
+            }
+            if updates.isChecking {
+                ProgressView("確認中…").controlSize(.small)
+            } else if updates.checkFailed {
+                Text("アップデートを確認できませんでした。しばらくしてからもう一度お試しください。")
+                    .foregroundStyle(.secondary)
+            }
+            if let version = updates.availableVersion {
+                HStack {
+                    Text("Revvy \(version) が利用できます")
+                    Spacer()
+                    Link("GitHub で開く", destination: AppUpdates.releasesURL)
+                }
+            } else if !updates.isChecking, !updates.checkFailed, updates.latestVersion != nil {
+                Text("お使いの Revvy は最新です。").foregroundStyle(.secondary)
+            }
+            Toggle("GitHub でアップデートを自動確認", isOn: $updates.automaticallyChecks)
+        }
+    }
+}
+#endif
 
 /// クリックしてから押したキーの組み合わせを登録する。Esc でやめる、⌫ で外す。
 private struct ShortcutRecorder: View {
