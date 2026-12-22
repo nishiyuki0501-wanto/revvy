@@ -71,9 +71,9 @@ Revvy is a native macOS app for showing — not just describing — what needs t
 - Rulers and guide lines are included in screenshots, so you can share the measurement
 
 **Keep and find**
-- Capture history in the sidebar with notes
+- Right-click a capture in the sidebar to edit its note or copy text from the image
 - On-device text recognition (Apple Vision) so you can search screenshots by the text inside them
-- Copy the recognized text, copy the annotated image, or save it as PNG
+- Copy the annotated image or save it as PNG
 
 **Share as Link**
 - Upload the annotated image and copy its URL in one click — no GitHub or other account needed

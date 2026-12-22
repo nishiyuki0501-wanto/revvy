@@ -4,6 +4,27 @@ import Testing
 @testable import IssueShot
 
 struct CaptureLibraryTests {
+    @MainActor
+    @Test func editingNoteFromHistoryLeavesCurrentCaptureAndRecognizedTextIntact() throws {
+        let directory = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = CaptureLibrary(directory: directory)
+        let model = AppModel(library: library)
+        let selected = SavedCapture(id: UUID(), createdAt: Date(), note: "編集中", text: "")
+        let other = SavedCapture(id: UUID(), createdAt: Date(), note: "前のメモ", text: "Sign in")
+        for item in [selected, other] { try library.save(item, png: Data([1])) }
+        model.captures = try library.load()
+        model.selectedCaptureID = selected.id
+
+        model.updateNote("ログイン", for: other.id)
+
+        #expect(model.selectedCapture == selected)
+        let reloaded = try #require(library.load().first { $0.id == other.id })
+        #expect(reloaded.note == "ログイン")
+        #expect(reloaded.text == other.text)
+        #expect(reloaded.matches("ログイン sign"))
+    }
+
     @Test func persistsNotesOCRAndOriginalAcrossReloadAndDeletes() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }

@@ -5,6 +5,8 @@ struct CaptureSidebarView: View {
     @Environment(AppModel.self) private var model
     @Binding var showConnect: Bool
     @State private var pendingDelete: SavedCapture?
+    @State private var editingNote: SavedCapture?
+    @State private var noteDraft = ""
 
     var body: some View {
         @Bindable var model = model
@@ -22,6 +24,17 @@ struct CaptureSidebarView: View {
                             .tag(capture.id)
                             .contextMenu {
                                 Button("開く") { model.openCapture(capture) }
+                                Button("メモを編集…") {
+                                    noteDraft = capture.note
+                                    editingNote = capture
+                                }
+                                if !capture.text.isEmpty {
+                                    Button("画像のテキストをコピー") {
+                                        NSPasteboard.general.clearContents()
+                                        NSPasteboard.general.setString(capture.text, forType: .string)
+                                    }
+                                }
+                                Divider()
                                 Button("削除…", role: .destructive) { pendingDelete = capture }
                             }
                     }
@@ -31,6 +44,26 @@ struct CaptureSidebarView: View {
         .listStyle(.sidebar)
         .searchable(text: $model.captureQuery, placement: .sidebar, prompt: "メモや画像の中の文字")
         .safeAreaInset(edge: .bottom, spacing: 0) { accountFooter }
+        .sheet(item: $editingNote) { capture in
+            VStack(alignment: .leading, spacing: 12) {
+                Text("メモ").font(.headline)
+                TextField("メモ", text: $noteDraft, axis: .vertical)
+                    .labelsHidden()
+                    .lineLimit(1...3)
+                HStack {
+                    Spacer()
+                    Button("キャンセル", role: .cancel) { editingNote = nil }
+                        .keyboardShortcut(.cancelAction)
+                    Button("保存") {
+                        model.updateNote(noteDraft, for: capture.id)
+                        editingNote = nil
+                    }
+                    .keyboardShortcut(.defaultAction)
+                }
+            }
+            .padding(20)
+            .frame(width: 360)
+        }
         .confirmationDialog("このMacの履歴から画像を削除しますか？", isPresented: Binding(
             get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }
         )) {

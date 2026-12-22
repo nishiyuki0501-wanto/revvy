@@ -8,27 +8,6 @@ struct ReportInspector: View {
     var body: some View {
         @Bindable var model = model
         Form {
-            if let capture = model.selectedCapture {
-                Section("キャプチャ") {
-                    TextField("あとで見つかる、ひとことメモ", text: Binding(
-                        get: { model.selectedCapture?.note ?? "" },
-                        set: { model.updateNote($0, for: capture.id) }
-                    ), axis: .vertical)
-                    .lineLimit(1...3)
-                    if let image = model.screenshot {
-                        LabeledContent("サイズ") {
-                            Text("\(image.width) × \(image.height) px").monospaced().lineLimit(1)
-                        }
-                    }
-                    if !capture.text.isEmpty {
-                        Button("画像のテキストをコピー") {
-                            NSPasteboard.general.clearContents()
-                            NSPasteboard.general.setString(capture.text, forType: .string)
-                        }
-                    }
-                }
-            }
-
             LinkShareSection()
 
             if model.user == nil {
